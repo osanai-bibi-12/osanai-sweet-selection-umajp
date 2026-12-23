@@ -251,7 +251,9 @@ function renderResult(){
   const order={miss:0,part:1,ok:2};rows.sort((a,b)=>order[a.status]-order[b.status]);
   let h=`<div class="sum"><div><b>${rows.length}</b>เป้าหมาย</div><div><b style="color:var(--ok)">${n.ok}</b>มีใน Deck</div><div><b style="color:var(--part)">${n.part}</b>ได้บางส่วน</div><div><b style="color:var(--miss)">${n.miss}</b>ยังขาด</div></div>`;
   h+=`<p class="muted" style="margin:0 0 8px">SP ของสกิลที่ Deck ให้ (หลังลดตามฮินท์): <b>${spHave.toLocaleString()}</b> · SP เต็มของสกิลที่ยังขาด/บางส่วน: <b>${spMiss.toLocaleString()}</b></p>`;
-  rows.forEach(r=>{
+  let hideOk=false;try{hideOk=localStorage.getItem('skillplan_hideok')=='1'}catch(e){}
+  h+=`<label style="display:block;margin:0 0 8px;font-size:13px"><input type="checkbox" id="hideok"${hideOk?' checked':''}> ซ่อนสกิลที่มีใน Deck แล้ว (เหลือเฉพาะที่ยังขาด/ได้บางส่วน)</label>`;
+  rows.filter(r=>!(hideOk&&r.status=='ok')).forEach(r=>{
     const lab={ok:'มีใน Deck',part:'ได้บางส่วน',miss:'ขาด'}[r.status];
     const c=r.s[2]?(r.status=='ok'?`${cost(r.s[2],r.lv)}<s style="opacity:.5"> ${r.s[2]}</s>`:r.s[2]):'-';
     h+=`<div class="sk">${icon(r.id)}<div class="nm">${esc(r.s[0])}<small>${esc(r.s[1]||'')}${r.status!='miss'?' · จาก '+r.from.map(x=>esc(x[2])).slice(0,3).join(', '):''}</small></div>${rbadge(r.s)}<span class="cost">${c}</span><span class="st ${r.status}">${lab}</span></div>`;
@@ -266,6 +268,7 @@ function renderResult(){
   });
   h+=`<div style="margin-top:8px"><button class="btn" id="cpmiss">คัดลอกรายชื่อสกิลที่ยังขาด</button> <button class="btn pri" id="expPng">บันทึกเป็น PNG</button> <button class="btn pri" id="expJpg">บันทึกเป็น JPG</button></div>`;
   $('#result').innerHTML=h;
+  $('#hideok').onchange=e=>{try{localStorage.setItem('skillplan_hideok',e.target.checked?'1':'0')}catch(x){}renderResult()};
   $('#expPng').onclick=()=>exportImg('png');$('#expJpg').onclick=()=>exportImg('jpg');
   $('#cpmiss').onclick=()=>{const t=rows.filter(r=>r.status!='ok').map(r=>r.s[0]).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('คัดลอกไม่ได้'))};
 }

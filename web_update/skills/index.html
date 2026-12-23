@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill gap planner</title>
+<style>
+:root{
+  --bg:#f6f7f4; --panel:#fff; --fg:#1d2a24; --muted:#5f6f67; --line:#dde3dd;
+  --accent:#2f9e44; --accent-fg:#fff; --accent-soft:#e3f4e7; --chip:#eef1ed;
+  --ok:#2f9e44; --part:#c98a06; --miss:#c0392b; --ok-bg:#e3f4e7; --part-bg:#fbf0d4; --miss-bg:#fbe4e1;
+  --r1:#8a99a3; --r2:#c99a06; --r6:#7a56c8; --rp:#c0392b;
+  --font:'Noto Sans JP','Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121915; --panel:#1a231e; --fg:#e6eee9; --muted:#93a69b; --line:#2c3a32;
+  --accent:#4ec26a; --accent-fg:#06240f; --accent-soft:#1f3a29; --chip:#243029;
+  --ok:#4ec26a; --part:#f0b84a; --miss:#ef7a6b; --ok-bg:#1f3a29; --part-bg:#3a3017; --miss-bg:#3d2320;
+  --r1:#9fb0ba; --r2:#e4bb36; --r6:#a58ae8; --rp:#ef7a6b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121915; --panel:#1a231e; --fg:#e6eee9; --muted:#93a69b; --line:#2c3a32;
+  --accent:#4ec26a; --accent-fg:#06240f; --accent-soft:#1f3a29; --chip:#243029;
+  --ok:#4ec26a; --part:#f0b84a; --miss:#ef7a6b; --ok-bg:#1f3a29; --part-bg:#3a3017; --miss-bg:#3d2320;
+  --r1:#9fb0ba; --r2:#e4bb36; --r6:#a58ae8; --rp:#ef7a6b; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 6px}
+.nav{margin:0 0 14px;display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+a{color:var(--accent)}
+.wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;margin-bottom:14px}
+.panel h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+input,select,button{font:inherit;color:inherit}
+input[type=search],input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+button{cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.btn{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:5px 11px}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.muted{color:var(--muted)}
+.deckrow{display:flex;gap:8px;flex-wrap:wrap}
+.dslot{width:74px;text-align:center;font-size:11px;color:var(--muted)}
+.dslot img{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--chip);display:block;margin:0 auto 2px}
+.dslot b{display:block;color:var(--fg);font-weight:600}
+.sk{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid var(--line)}
+.sk:last-child{border-bottom:0}
+.sk img.ic{width:30px;height:30px;flex:none}
+.sk .nm{flex:1;min-width:0}
+.sk .nm small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb{font-size:11px;border-radius:5px;padding:1px 6px;color:#fff;flex:none}
+.rb.r1{background:var(--r1)}.rb.r2{background:var(--r2)}.rb.r6{background:var(--r6)}.rb.rp{background:var(--rp)}
+.list{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+.cost{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;flex:none}
+.st{font-size:12px;border-radius:6px;padding:1px 8px;flex:none;font-weight:600}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.part{background:var(--part-bg);color:var(--part)}.st.miss{background:var(--miss-bg);color:var(--miss)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sum div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.sum b{display:block;font-size:20px}
+.src{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px 38px}
+.sc{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:2px 7px 2px 2px;font-size:12px;background:var(--bg)}
+.sc img{width:30px;height:30px;border-radius:6px;object-fit:cover}
+.tag{font-size:10px;border-radius:4px;padding:0 4px;background:var(--part-bg);color:var(--part)}
+.cand{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start}
+.cand img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.cand .t{flex:1;min-width:0}
+.x{border:0;background:none;color:var(--muted);font-size:16px;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<h1>Skill gap planner</h1>
+<p class="sub">ดูว่าสกิลที่อยากให้ม้ามี มี Deck หลักครอบคลุมแล้วเท่าไร ขาดอะไร และจะหาเพิ่มได้จากการ์ดใบไหน หรือจากการสืบทอดของม้าตัวใด</p>
+<div class="nav"><a href="../deck/index.html">← Deck planner</a><a href="../umalator/index.html">Umalator</a><span class="muted" id="evnote"></span></div>
+<div class="wrap">
+<div>
+  <div class="panel"><h2>1 · Deck หลัก</h2><div id="deckBox"></div></div>
+  <div class="panel"><h2>2 · สกิลที่ต้องการ</h2>
+    <input type="search" id="q" placeholder="ค้นหาสกิล (ญี่ปุ่น/อังกฤษ)">
+    <div class="chips" id="fr"></div>
+    <div class="chips" id="fd"></div><div class="chips" id="fs"></div><div class="chips" id="fg"></div>
+    <div class="list" id="slist"></div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn" id="imp">นำเข้าจากไฟล์ม้า (.json)</button><input type="file" id="impf" accept=".json" style="display:none" multiple>
+      <button class="btn" id="clr">ล้างเป้าหมาย</button>
+    </div>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">ไฟล์ม้าที่ใช้ได้: ไฟล์ที่ Save จาก Umalator หรือโปรไฟล์ม้าของ Osanai_Project/UmaRishi (อ่านจากช่อง skills)</p>
+  </div>
+</div>
+<div>
+  <div class="panel"><h2>3 · เป้าหมายของคุณ <span id="tcount"></span></h2><div id="targets"></div></div>
+  <div class="panel"><h2>4 · ผลวิเคราะห์</h2><div id="result"></div></div>
+  <div class="panel"><h2>5 · การ์ดที่ควรหาเพิ่ม</h2>
+    <label style="font-size:13px"><input type="checkbox" id="ssr"> เฉพาะ SSR</label>
+    <div id="cands" style="margin-top:6px"></div></div>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='skillplan_v1';
+let D=null, IH=null, META={}, groups=null, dset=new Map(), deck=[];
+let S={targets:[],F:{r:'all',d:'all',s:'all',g:'all'},ssr:false};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.targets=(s.targets||[]).map(String);Object.assign(S.F,s.F||{});S.ssr=!!s.ssr}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
+const sk=id=>D.skills[String(id)];
+const rank=s=>s[4]==6?3:(s[4]==2?2:1);
+function discount(h){return h<=3?0.1*h:0.3+0.05*(h-3)}
+function cost(base,h){return Math.floor(base*(1-discount(h)))}
+function buildGroups(){groups=new Map();Object.keys(D.skills).forEach(id=>{const g=D.skills[id][3];(groups.get(g)||groups.set(g,[]).get(g)).push(id)})}
+function icon(id){const m=META[id];return m?`<img class="ic" src="../icons/skill/utx_ico_skill_${m.iconId}.png" alt="" onerror="this.style.visibility='hidden'">`:'<img class="ic" alt="" style="visibility:hidden">'}
+function rbadge(s){if(s[5]==1&&s[4]==1)return '<span class="rb rp">Debuff</span>';return s[4]==6?'<span class="rb r6">Evo</span>':s[4]==2?'<span class="rb r2">Gold</span>':'<span class="rb r1">White</span>'}
+function face(c){return `<img src="../deck/card/${c[0]}.png" alt="" loading="lazy" onerror="const n=+(this.dataset.f||0);this.dataset.f=n+1;if(n==0){this.src='https://gametora.com/images/umamusume/supports/support_card_s_${c[0]}.png'}else if(n==1){this.src='../icons/chara/chr_icon_${c[8]}.png'}else{this.style.visibility='hidden'}">`}
+const TN={101:'Speed',105:'Stamina',102:'Power',103:'Guts',106:'Wit'};
+const RAR={1:'R',2:'SR',3:'SSR'};
+function ctype(c){return TN[c[4]]||(c[5]==2?'Friend':'Group')}
+
+/* ---- deck ---- */
+function readDeck(){
+  deck=[];dset=new Map();
+  let w=null;try{const s=JSON.parse(localStorage.getItem('deckplanner_v1')||'null');if(s&&Array.isArray(s.working))w=s.working}catch(e){}
+  (w||[]).forEach(s=>{if(!s)return;const c=D.cards.find(x=>x[0]==s.id);if(!c)return;deck.push({c,lv:s.lv||1,off:(s.off||[]).map(String)});
+    c[6].forEach(id=>{id=String(id);if(!D.skills[id]||(s.off||[]).map(String).includes(id))return;
+      const e=dset.get(id)||{lv:0,cards:[]};e.lv=Math.max(e.lv,s.lv||1);e.cards.push(c);dset.set(id,e)})});
+}
+function renderDeck(){
+  if(!deck.length){$('#deckBox').innerHTML='<p class="muted">ยังไม่พบ Deck ที่บันทึกไว้ ไปที่ <a href="../deck/index.html">Deck planner</a> เลือกการ์ด แล้วกลับมาที่หน้านี้</p>';return}
+  const cov=new Map();
+  deck.forEach(d=>cov.set(d.c[0],{n:0,only:0}));
+  const rows=analyze();
+  rows.forEach(r=>{if(r.status=='miss')return;const cs=r.from;cs.forEach(c=>{cov.get(c[0]).n++;if(cs.length==1)cov.get(c[0]).only++})});
+  $('#deckBox').innerHTML='<div class="deckrow">'+deck.map(d=>{const v=cov.get(d.c[0]);return `<div class="dslot">${face(d.c)}<b>Lv${d.lv}</b>${S.targets.length?`ให้ ${v.n} (เฉพาะใบนี้ ${v.only})`:esc(ctype(d.c))}</div>`}).join('')+'</div><p class="muted" style="margin:8px 0 0;font-size:12px">แก้ไข Deck ได้ที่หน้า Deck planner (หน้านี้อ่านจาก Deck ล่าสุดที่คุณบันทึก)</p>';
+}
+
+/* ---- analysis ---- */
+function bestInGroup(g){let best=0,bid=null;for(const [id,e] of dset){const s=D.skills[id];if(s[3]!=g)continue;const r=rank(s);if(r>best){best=r;bid=id}}return {best,bid}}
+function analyze(){
+  return S.targets.filter(id=>sk(id)).map(id=>{
+    const s=sk(id),need=s[4]==6?2:rank(s),b=bestInGroup(s[3]);
+    const status=b.best>=need?'ok':(b.best>0?'part':'miss');
+    let from=[],lv=0;
+    if(status!='miss'){for(const [i,e] of dset){const t=D.skills[i];if(t[3]==s[3]&&rank(t)>=(status=='ok'?need:1)){e.cards.forEach(c=>{if(!from.includes(c))from.push(c)});lv=Math.max(lv,e.lv)}}}
+    return {id,s,need,status,from,lv};
+  });
+}
+function srcCards(r){ // cards (not in deck) offering the needed rank in the same group
+  const out=[];D.cards.forEach(c=>{if(deck.some(d=>d.c===c))return;
+    let hit=null;(c[6]||[]).forEach(i=>{const t=D.skills[String(i)];if(t&&t[3]==r.s[3]&&rank(t)>=r.need)hit=String(i)});
+    if(hit)out.push({c,ev:(c[9]||[]).map(String).includes(hit)})});
+  out.sort((a,b)=>b.c[3]-a.c[3]||b.c[7]-a.c[7]);return out;
+}
+let inhIdx=null;
+function inhIndex(){
+  if(inhIdx||!IH)return inhIdx;
+  inhIdx=new Map();
+  IH.outfits.forEach(o=>{const ids=o.aw.slice();const i=+o.oid.slice(1,-2),v=+o.oid.slice(-2);const sid=String(100000+10000*(v-1)+i*10+1);const u='9'+sid.slice(1);if(D.skills[u])ids.push(u);
+    ids.forEach(id=>{const t=D.skills[String(id)];if(!t)return;const g=t[3];(inhIdx.get(g)||inhIdx.set(g,[]).get(g)).push({o,id:String(id)})})});
+  return inhIdx;
+}
+function srcInherit(r){const ix=inhIndex();if(!ix)return[];return (ix.get(r.s[3])||[]).filter(x=>rank(D.skills[x.id])>=r.need)}
+function ifaceHtml(o){const e=IH.icons[o.oid];const src=e?`../icons/chara/${e[1]}.png`:`../icons/chara/chr_icon_${o.cid}.png`;return `<img src="${src}" alt="" onerror="this.style.visibility='hidden'">`}
+
+function renderSearch(){
+  const q=$('#q').value.trim().toLowerCase(),F=S.F;
+  const t=(v,i,sd)=>v==='all'||(sd[i]&(1<<(v-1)));
+  const have=new Set(S.targets);
+  const ids=Object.keys(D.skills).filter(id=>{const s=D.skills[id];
+    if(have.has(id))return false;
+    if(s[4]>=3&&s[4]!=6&&id[0]!='9')return false;       // skip horse-specific uniques
+    if(F.r=='white'&&!(s[4]==1&&!s[5]))return false;
+    if(F.r=='gold'&&s[4]!=2)return false;
+    if(F.r=='evo'&&s[4]!=6)return false;
+    if(F.r=='debuff'&&!(s[5]==1))return false;
+    if(F.r=='inh'&&id[0]!='9')return false;
+    if(F.r=='all'&&id[0]=='9')return false;
+    if(!(t(F.d,6,s)&&t(F.s,7,s)&&t(F.g,8,s)))return false;
+    if(q&&!(s[0].toLowerCase().includes(q)||(s[1]||'').toLowerCase().includes(q)))return false;
+    return true}).sort((a,b)=>{const A=D.skills[a],B=D.skills[b];return (META[b]?.score||0)-(META[a]?.score||0)||(+a)-(+b)}).slice(0,120);
+  $('#slist').innerHTML=ids.length?ids.map(id=>{const s=D.skills[id];return `<div class="sk" data-id="${id}" style="cursor:pointer">${icon(id)}<div class="nm">${esc(s[0])}<small>${esc(s[1]||'')}</small></div>${rbadge(s)}<span class="cost">${s[2]||'-'}</span><button class="btn">＋</button></div>`}).join(''):'<p class="muted" style="padding:6px">ไม่พบสกิล</p>';
+  $('#slist').querySelectorAll('.sk').forEach(e=>e.onclick=()=>{S.targets.push(e.dataset.id);save();render()});
+}
+const FR=[['all','ทั่วไป'],['white','ขาว'],['gold','ทอง'],['evo','Evo'],['debuff','ดีบัฟ'],['inh','ยูนีคสืบทอด']];
+const FD=[['all','ทุกระยะ'],[1,'สั้น'],[2,'ไมล์'],[3,'กลาง'],[4,'ยาว']],FS=[['all','ทุกแผน'],[1,'หนี'],[2,'เกาะ'],[3,'ตามหลัง'],[4,'ไล่']],FG=[['all','ทุกพื้น'],[1,' turf'],[2,'dirt']];
+function buildChips(){[['fr',FR,'r'],['fd',FD,'d'],['fs',FS,'s'],['fg',FG,'g']].forEach(([el,defs,k])=>{
+  $('#'+el).innerHTML=defs.map(([v,l])=>`<button class="chip ${String(S.F[k])===String(v)?'on':''}" data-v="${v}">${l}</button>`).join('');
+  $('#'+el).querySelectorAll('button').forEach(b=>b.onclick=()=>{S.F[k]=b.dataset.v=='all'?'all':(k=='r'?b.dataset.v:+b.dataset.v);save();buildChips();renderSearch()})})}
+
+function renderTargets(){
+  $('#tcount').textContent=S.targets.length?`(${S.targets.length})`:'';
+  $('#targets').innerHTML=S.targets.length?'<div class="list" style="max-height:220px">'+S.targets.map(id=>{const s=sk(id);if(!s)return '';return `<div class="sk">${icon(id)}<div class="nm">${esc(s[0])}<small>${esc(s[1]||'')}</small></div>${rbadge(s)}<button class="x" data-id="${id}" title="ลบ">✕</button></div>`}).join('')+'</div>':'<p class="muted">ยังไม่ได้เลือกสกิล ค้นหาทางซ้ายแล้วกดเพิ่ม หรือนำเข้าจากไฟล์ม้า</p>';
+  $('#targets').querySelectorAll('.x').forEach(b=>b.onclick=()=>{S.targets=S.targets.filter(x=>x!=b.dataset.id);save();render()});
+}
+function renderResult(){
+  const rows=analyze();
+  if(!rows.length){$('#result').innerHTML='<p class="muted">เพิ่มสกิลเป้าหมายเพื่อดูผล</p>';return}
+  const n={ok:0,part:0,miss:0};rows.forEach(r=>n[r.status]++);
+  let spHave=0,spMiss=0;rows.forEach(r=>{const base=r.s[2]||0;if(r.status=='ok')spHave+=cost(base,r.lv);else spMiss+=base});
+  const order={miss:0,part:1,ok:2};rows.sort((a,b)=>order[a.status]-order[b.status]);
+  let h=`<div class="sum"><div><b>${rows.length}</b>เป้าหมาย</div><div><b style="color:var(--ok)">${n.ok}</b>มีใน Deck</div><div><b style="color:var(--part)">${n.part}</b>ได้บางส่วน</div><div><b style="color:var(--miss)">${n.miss}</b>ยังขาด</div></div>`;
+  h+=`<p class="muted" style="margin:0 0 8px">SP ของสกิลที่ Deck ให้ (หลังลดตามฮินท์): <b>${spHave.toLocaleString()}</b> · SP เต็มของสกิลที่ยังขาด/บางส่วน: <b>${spMiss.toLocaleString()}</b></p>`;
+  rows.forEach(r=>{
+    const lab={ok:'มีใน Deck',part:'ได้บางส่วน',miss:'ขาด'}[r.status];
+    const c=r.s[2]?(r.status=='ok'?`${cost(r.s[2],r.lv)}<s style="opacity:.5"> ${r.s[2]}</s>`:r.s[2]):'-';
+    h+=`<div class="sk">${icon(r.id)}<div class="nm">${esc(r.s[0])}<small>${esc(r.s[1]||'')}${r.status!='miss'?' · จาก '+r.from.map(x=>esc(x[2])).slice(0,3).join(', '):''}</small></div>${rbadge(r.s)}<span class="cost">${c}</span><span class="st ${r.status}">${lab}</span></div>`;
+    if(r.status!='ok'){
+      const cs=srcCards(r),ih=srcInherit(r);
+      let s='';
+      if(r.s[4]==6)s+='<div class="muted" style="font-size:12px">Evo: อัปเกรดฟรีจากสกิลทองของกลุ่มเดียวกัน (ต้องใช้ม้าที่ evolve ได้)</div>';
+      if(cs.length)s+=cs.slice(0,6).map(x=>`<div class="sc">${face(x.c)}<span>${esc(x.c[2])} <span class="muted">${RAR[x.c[3]]} ${ctype(x.c)}</span>${x.ev?' <span class="tag">EVENT</span>':''}</span></div>`).join('')+(cs.length>6?`<div class="muted" style="align-self:center">+${cs.length-6} ใบ</div>`:'');
+      if(ih.length)s+=ih.slice(0,5).map(x=>`<div class="sc">${ifaceHtml(x.o)}<span>${esc(x.o.jp)} <span class="muted">สืบทอด</span></span></div>`).join('')+(ih.length>5?`<div class="muted" style="align-self:center">+${ih.length-5} ตัว</div>`:'');
+      h+=`<div class="src">${s||'<span class="muted" style="font-size:12px">ไม่พบแหล่งที่หาได้จากการ์ดหรือการสืบทอด (อาจเป็นสกิลเฉพาะตัวม้า)</span>'}</div>`;
+    }
+  });
+  h+=`<div style="margin-top:8px"><button class="btn" id="cpmiss">คัดลอกรายชื่อสกิลที่ยังขาด</button> <button class="btn pri" id="expPng">บันทึกเป็น PNG</button> <button class="btn pri" id="expJpg">บันทึกเป็น JPG</button></div>`;
+  $('#result').innerHTML=h;
+  $('#expPng').onclick=()=>exportImg('png');$('#expJpg').onclick=()=>exportImg('jpg');
+  $('#cpmiss').onclick=()=>{const t=rows.filter(r=>r.status!='ok').map(r=>r.s[0]).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('คัดลอกไม่ได้'))};
+}
+function renderCands(){
+  const rows=analyze().filter(r=>r.status!='ok');
+  if(!rows.length){$('#cands').innerHTML='<p class="muted">ไม่มีสกิลที่ขาด หรือยังไม่ได้เลือกเป้าหมาย</p>';return}
+  const sc=[];
+  D.cards.forEach(c=>{if(deck.some(d=>d.c===c))return;if(S.ssr&&c[3]!=3)return;
+    const hit=[];rows.forEach(r=>{(c[6]||[]).some(i=>{const t=D.skills[String(i)];return t&&t[3]==r.s[3]&&rank(t)>=r.need})&&hit.push(r)});
+    if(hit.length)sc.push({c,hit})});
+  sc.sort((a,b)=>b.hit.length-a.hit.length||b.c[3]-a.c[3]||b.c[7]-a.c[7]);
+  $('#cands').innerHTML=sc.slice(0,10).map(x=>`<div class="cand">${face(x.c)}<div class="t"><b>${esc(x.c[2])}</b> <span class="muted">${esc(x.c[1])} · ${RAR[x.c[3]]} ${ctype(x.c)}</span><div style="font-size:12px">ครอบคลุม <b>${x.hit.length}</b>/${rows.length}: ${x.hit.map(r=>esc(r.s[0])).join(', ')}</div></div></div>`).join('')||'<p class="muted">ไม่พบการ์ดที่ให้สกิลที่ขาดเหล่านี้</p>';
+}
+function render(){readDeck();renderDeck();renderTargets();renderSearch();renderResult();renderCands()}
+
+/* ---- events (same source as the deck page) ---- */
+function applyEvents(map){D.cards.forEach(c=>{if(!c[10])c[10]=c[6].slice();const ev=(map[c[0]]||[]).filter(id=>D.skills[id]&&!c[10].includes(id));c[9]=ev;c[6]=c[10].concat(ev)})}
+async function loadEvents(){
+  const note=$('#evnote');
+  try{const ca=JSON.parse(localStorage.getItem('deck_ev_v1')||'null');if(ca&&ca.map){applyEvents(ca.map);render();note.textContent='สกิลอีเวนต์: ใช้ข้อมูลที่เก็บไว้'}}catch(e){}
+  try{const m=await fetch('https://gametora.com/data/manifests/umamusume.json').then(r=>r.json());
+    const d=await fetch('https://gametora.com/data/umamusume/support-cards.'+m['support-cards']+'.json').then(r=>r.json());
+    const map={};d.forEach(c=>{if(c.event_skills&&c.event_skills.length)map[c.support_id]=c.event_skills});
+    try{localStorage.setItem('deck_ev_v1',JSON.stringify({t:Date.now(),map}))}catch(e){}
+    applyEvents(map);render();note.textContent='สกิลอีเวนต์: โหลดจาก GameTora แล้ว'}catch(e){if(!note.textContent)note.textContent='โหลดสกิลอีเวนต์ไม่ได้ (ต้องต่อเน็ต) แสดงเฉพาะสกิลฮินท์'}
+}
+
+/* ---- export image (missing skills + where to get them) ---- */
+function loadImg(srcs){return new Promise(res=>{let i=0;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>{i++;if(i<srcs.length)im.src=srcs[i];else res(null)};im.src=srcs[0]})}
+function fit(ctx,t,w){t=String(t||'');if(ctx.measureText(t).width<=w)return t;while(t.length>1&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+async function exportImg(type){
+  const rows=analyze().filter(r=>r.status!='ok');
+  if(!rows.length){toast('ไม่มีสกิลที่ขาดให้บันทึก');return}
+  toast('กำลังสร้างรูป…');
+  const W=960,PAD=20,CW=210,CH=54,PER=4,SC=2;
+  const items=[];
+  for(const r of rows){
+    const srcs=[];
+    srcCards(r).slice(0,8).forEach(x=>srcs.push({img:[`../deck/card/${x.c[0]}.png`,`../icons/chara/chr_icon_${x.c[8]}.png`],t1:x.c[2],t2:`${RAR[x.c[3]]} ${ctype(x.c)}${x.ev?' · EVENT':''}`}));
+    srcInherit(r).slice(0,4).forEach(x=>{const e=IH.icons[x.o.oid];srcs.push({img:[e?`../icons/chara/${e[1]}.png`:`../icons/chara/chr_icon_${x.o.cid}.png`,`../icons/chara/chr_icon_${x.o.cid}.png`],t1:x.o.jp,t2:'สืบทอด'})});
+    const m=META[r.id];
+    const ic=m?await loadImg([`../icons/skill/utx_ico_skill_${m.iconId}.png`]):null;
+    for(const x of srcs)x.im=await loadImg(x.img);
+    items.push({r,srcs,ic,h:58+(srcs.length?Math.ceil(srcs.length/PER)*(CH+6):22)+10});
+  }
+  const H=PAD*2+64+items.reduce((a,b)=>a+b.h,0);
+  const cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;
+  const c=cv.getContext('2d');c.scale(SC,SC);
+  const F="'Noto Sans JP','Noto Sans Thai',system-ui,sans-serif";
+  c.fillStyle='#f6f7f4';c.fillRect(0,0,W,H);
+  c.fillStyle='#1d2a24';c.font=`bold 22px ${F}`;c.textBaseline='alphabetic';c.fillText('สกิลที่ยังขาด และแหล่งที่หาได้',PAD,PAD+24);
+  const n={part:0,miss:0};rows.forEach(r=>n[r.status]++);
+  c.fillStyle='#5f6f67';c.font=`13px ${F}`;
+  c.fillText(`ขาด ${n.miss} · ได้บางส่วน ${n.part} จากเป้าหมาย ${S.targets.length} สกิล · ${new Date().toLocaleDateString('th-TH')}`,PAD,PAD+48);
+  let y=PAD+64;
+  for(const it of items){
+    const {r}=it;
+    c.fillStyle='#fff';rr(c,PAD,y,W-PAD*2,it.h-8,10);c.fill();c.strokeStyle='#dde3dd';c.lineWidth=1;c.stroke();
+    if(it.ic)c.drawImage(it.ic,PAD+10,y+8,36,36);
+    c.fillStyle='#1d2a24';c.font=`bold 16px ${F}`;c.fillText(fit(c,r.s[0],520),PAD+56,y+26);
+    c.fillStyle='#5f6f67';c.font=`12px ${F}`;c.fillText(fit(c,r.s[1]||'',520),PAD+56,y+44);
+    const tag=(t,col,xr)=>{c.font=`bold 12px ${F}`;const w=c.measureText(t).width+14;c.fillStyle=col;rr(c,xr-w,y+12,w,22,6);c.fill();c.fillStyle='#fff';c.fillText(t,xr-w+7,y+28);return xr-w-6};
+    let xr=W-PAD-10;
+    xr=tag(r.status=='miss'?'ขาด':'ได้บางส่วน',r.status=='miss'?'#c0392b':'#c98a06',xr);
+    xr=tag(r.s[4]==6?'Evo':r.s[4]==2?'Gold':(r.s[5]==1?'Debuff':'White'),r.s[4]==6?'#7a56c8':r.s[4]==2?'#c99a06':'#8a99a3',xr);
+    if(r.s[2]){c.fillStyle='#5f6f67';c.font=`12px ${F}`;const t=r.s[2]+' SP';c.fillText(t,xr-c.measureText(t).width,y+28)}
+    let k=0;
+    if(!it.srcs.length){c.fillStyle='#5f6f67';c.font=`12px ${F}`;c.fillText('ไม่พบแหล่งที่หาได้จากการ์ดหรือการสืบทอด',PAD+56,y+74)}
+    for(const x of it.srcs){
+      const cx=PAD+10+(k%PER)*(CW+8),cy=y+58+Math.floor(k/PER)*(CH+6);k++;
+      c.fillStyle='#eef1ed';rr(c,cx,cy,CW,CH,8);c.fill();
+      if(x.im){c.save();rr(c,cx+4,cy+4,CH-8,CH-8,6);c.clip();c.drawImage(x.im,cx+4,cy+4,CH-8,CH-8);c.restore()}
+      c.fillStyle='#1d2a24';c.font=`12px ${F}`;c.fillText(fit(c,x.t1,CW-CH-6),cx+CH+2,cy+22);
+      c.fillStyle='#5f6f67';c.font=`11px ${F}`;c.fillText(fit(c,x.t2,CW-CH-6),cx+CH+2,cy+40);
+    }
+    y+=it.h;
+  }
+  let url;try{
+    if(type=='jpg'){const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(cv,0,0);url=o.toDataURL('image/jpeg',0.92)}
+    else url=cv.toDataURL('image/png');
+  }catch(e){toast('สร้างรูปไม่สำเร็จ');return}
+  const a=document.createElement('a');a.href=url;a.download='missing-skills.'+(type=='jpg'?'jpg':'png');document.body.appendChild(a);a.click();a.remove();
+  toast('บันทึกรูปแล้ว');
+}
+
+/* ---- import ---- */
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=async e=>{let added=0,skipped=0;
+  for(const f of e.target.files){try{const j=JSON.parse(await f.text());
+    const list=Array.isArray(j)?j:(j.skills||j.skillIds||[]);
+    list.forEach(x=>{const id=String(typeof x=='object'?(x.id??x.skill_id??x.skillId):x);if(!D.skills[id]){skipped++;return}
+      const s=D.skills[id];if(s[4]>=3&&s[4]!=6&&id[0]!='9'){skipped++;return}   // horse-specific unique
+      if(!S.targets.includes(id)){S.targets.push(id);added++}})}catch(err){skipped++}}
+  e.target.value='';save();render();toast(`เพิ่ม ${added} สกิล`+(skipped?` (ข้าม ${skipped})`:''))};
+$('#clr').onclick=()=>{if(S.targets.length&&confirm('ล้างสกิลเป้าหมายทั้งหมด?')){S.targets=[];save();render()}};
+$('#q').oninput=renderSearch;
+$('#ssr').onchange=()=>{S.ssr=$('#ssr').checked;save();renderCands()};
+
+load();
+Promise.all([fetch('../deck/deck-data.json').then(r=>r.json()),
+  fetch('../data/skill_meta.json').then(r=>r.json()).catch(()=>({})),
+  fetch('../data/umas.json').then(r=>r.json()).catch(()=>null),
+  fetch('../data/icons.json').then(r=>r.json()).catch(()=>({}))]).then(([d,meta,umas,icons])=>{
+  D=d;META=meta;buildGroups();
+  if(umas){const outfits=[];for(const cid of Object.keys(umas)){const u=umas[cid];for(const oid of Object.keys(u.outfits))outfits.push({oid,cid,jp:u.name[0],aw:u.outfits[oid].awakenings||[]})}IH={outfits,icons:icons||{}}}
+  $('#ssr').checked=S.ssr;buildChips();render();loadEvents();
+}).catch(()=>{$('#deckBox').textContent='โหลดข้อมูลไม่ได้'});
+</script>
+</body>
+</html>

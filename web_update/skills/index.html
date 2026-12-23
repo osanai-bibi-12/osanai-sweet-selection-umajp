@@ -95,6 +95,7 @@ details.pool{margin-top:8px}details.pool summary{cursor:pointer;font-weight:600;
     <div style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="addall">เพิ่มทั้งหมดที่แสดง</button><span class="muted" id="shown" style="font-size:12px"></span></div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn" id="imp">นำเข้าจากไฟล์ม้า (.json)</button><input type="file" id="impf" accept=".json" style="display:none" multiple>
+      <button class="btn" id="rmok">คัดสกิลที่ Deck มีแล้วออก</button>
       <button class="btn" id="clr">ล้างเป้าหมาย</button>
     </div>
     <p class="muted" style="margin:6px 0 0;font-size:12px">ไฟล์ม้าที่ใช้ได้: ไฟล์ที่ Save จาก Umalator หรือโปรไฟล์ม้าของ Osanai_Project/UmaRishi (อ่านจากช่อง skills)</p>
@@ -484,6 +485,7 @@ $('#impf').onchange=async e=>{let added=0,skipped=0;
       const s=D.skills[id];if(s[4]>=3&&s[4]!=6&&id[0]!='9'){skipped++;return}   // horse-specific unique
       if(!S.targets.includes(id)){S.targets.push(id);added++}})}catch(err){skipped++}}
   e.target.value='';save();render();toast(`เพิ่ม ${added} สกิล`+(skipped?` (ข้าม ${skipped})`:''))};
+$('#rmok').onclick=()=>{const ok=new Set(analyze().filter(r=>r.status=='ok').map(r=>r.id));if(!ok.size){toast('ไม่มีสกิลที่ Deck มีครบแล้ว');return}S.targets=S.targets.filter(id=>!ok.has(id));save();render();toast(`คัดออก ${ok.size} สกิล · เหลือ ${S.targets.length}`)};
 $('#clr').onclick=()=>{if(S.targets.length&&confirm('ล้างสกิลเป้าหมายทั้งหมด?')){S.targets=[];save();render()}};
 $('#q').oninput=renderSearch;
 $('#ssr').onchange=()=>{S.ssr=$('#ssr').checked;save();renderCands()};

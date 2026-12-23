@@ -135,7 +135,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const KEY='skillplan_v1';
 let D=null, IH=null, META={}, groups=null, dset=new Map(), deck=[];
 let S={targets:[],F:{r:'all',d:'all',s:'all',g:'all',t:'all',f:'all'},ssr:false,pool:{},opt:{k:5,obj:'count',skip:true,only:false,r3:true,r2:true,r1:false}};
-let FIT=null,CTX=new Set(),LASTOPT=null;
+let FIT=null,CTX=new Set(),NZ=new Set(),LASTOPT=null;const MINACT=0.7;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.targets=(s.targets||[]).map(String);Object.assign(S.F,s.F||{});S.ssr=!!s.ssr;S.pool=s.pool||{};Object.assign(S.opt,s.opt||{})}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
@@ -201,9 +201,18 @@ const FF=[['all','ซิม: ทั้งหมด'],['ok','ซิม: ดี+�
 const CLS={lock:'ล็อก',gf:'ทั่วไป',gc:'ทั่วไป·สนาม'};
 function skClass(id){const s=D.skills[id];if(s[6]==15&&s[7]==15)return CTX.has(id)?'gc':'gf';return 'lock'}
 function fitKey(){const F=S.F;if(FIT&&F.d===3&&typeof F.s==='number'&&FIT.fit.mid&&FIT.fit.mid[F.s])return FIT.fit.mid[F.s];return null}
-function fitOf(id){const m=fitKey();if(!m)return null;return id in m?m[id]:0}
+function isDebuff(id){const s=D.skills[id];return !!(s&&s[5]==1)}
+function actOf(id){const F=S.F;const a=FIT&&FIT.act&&FIT.act.mid&&FIT.act.mid[F.s];return a&&id in a?a[id]:1}
+function fitRaw(id){const m=fitKey();if(!m)return null;return id in m?m[id]:0}
+function fitOf(id){const g=fitRaw(id);if(g==null)return null;if(isDebuff(id)||NZ.has(id)||actOf(id)<MINACT)return 0;return g}
 function fitInfo(g){return g>=0.03?['ดี','#2f9e44']:g>=0.015?['พอใช้','#c98a06']:g>-0.015?['แทบไม่ช่วย','#8a99a3']:['ไม่คุ้ม','#c0392b']}
-function fitBadge(id){const g=fitOf(id);if(g==null)return '';const [t,c]=fitInfo(g);return `<span class="fitb" style="background:${c}" title="${g>=0?'+':''}${g.toFixed(3)} วินาที">${t}</span>`}
+function fitBadge(id){
+  if(isDebuff(id))return '<span class="fitb" style="background:#8e44ad" title="สกิล Debuff ไม่ประเมินคุณค่าจากซิม">Debuff</span>';
+  const g=fitRaw(id);if(g==null)return '';
+  const a=actOf(id),ap=Math.round(a*100),ttl=`${g>=0?'+':''}${g.toFixed(3)} วินาที (เฉลี่ยรวมโอกาสติดแล้ว) · ติด ${ap}% ของการแข่ง`;
+  if(NZ.has(id))return `<span class="fitb" style="background:#8a99a3" title="Passive ที่ไม่ใช่ SPD/PWR ไม่นับมูลค่า">ไม่นับ·STA/GUTS/WIT</span>`;
+  if(a<MINACT)return `<span class="fitb" style="background:#d9822b" title="${ttl}">ติดต่ำ ${ap}%</span>`;
+  const [t,c]=fitInfo(g);return `<span class="fitb" style="background:${c}" title="${ttl}">${t}${a<0.995?' '+ap+'%':''}</span>`}
 function matches(id){
   const s=D.skills[id],F=S.F;
   const t=(v,i)=>v==='all'||(s[i]&(1<<(v-1)));
@@ -231,7 +240,7 @@ function renderSearch(){
   $('#slist').querySelectorAll('.sk').forEach(e=>e.onclick=()=>{S.targets.push(e.dataset.id);save();render()});
   $('#shown').textContent=all.length?`แสดง ${ids.length} จาก ${all.length}`:'';
   $('#addall').disabled=!all.length;$('#addall').onclick=()=>{const add=all.slice(0,300);add.forEach(id=>S.targets.push(id));save();render();toast(`เพิ่ม ${add.length} สกิล`)};
-  $('#fitnote').textContent=FIT?(fitKey()?`ป้ายจากซิม ${FIT.meta.course} (${FIT.meta.date}) · ม้าสมมติ ${FIT.meta.horse}`:'ป้ายซิมมีเฉพาะ "ระยะกลาง" + เลือกแผนวิ่ง (หนี/เกาะ/ตามหลัง/ไล่)'):'';
+  $('#fitnote').textContent=FIT?(fitKey()?`ป้ายจากซิม ${FIT.meta.course} (${FIT.meta.date}) · ม้าสมมติ ${FIT.meta.horse} · ค่าเฉลี่ยรวมโอกาสติดสกิลแล้ว · ไม่แนะนำ: ติด <70%, Debuff, Passive ที่ไม่ใช่ SPD/PWR`:'ป้ายซิมมีเฉพาะ "ระยะกลาง" + เลือกแผนวิ่ง (หนี/เกาะ/ตามหลัง/ไล่)'):'';
 }
 const FR=[['all','ทั่วไป'],['white','ขาว'],['gold','ทอง'],['evo','Evo'],['debuff','ดีบัฟ'],['inh','ยูนีคสืบทอด']];
 const FD=[['all','ทุกระยะ'],[1,'สั้น'],[2,'ไมล์'],[3,'กลาง'],[4,'ยาว']],FS=[['all','ทุกแผน'],[1,'หนี'],[2,'เกาะ'],[3,'ตามหลัง'],[4,'ไล่']],FG=[['all','ทุกพื้น'],[1,' turf'],[2,'dirt']];
@@ -501,7 +510,7 @@ Promise.all([fetch('../deck/deck-data.json').then(r=>r.json()),
   fetch('../data/icons.json').then(r=>r.json()).catch(()=>({})),
   fetch('skill-fit.json').then(r=>r.json()).catch(()=>null)]).then(([d,meta,umas,icons,fj])=>{
   D=d;META=meta;buildGroups();
-  if(fj){FIT={meta:fj.meta,fit:{}};for(const dd in fj.fit){FIT.fit[dd]={};for(const st in fj.fit[dd]){const m={};fj.fit[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0])m[p[0]]=p[1]/1000});FIT.fit[dd][st]=m}}CTX=new Set((fj.ctx||'').split(',').filter(Boolean))}
+  if(fj){FIT={meta:fj.meta,fit:{},act:{}};for(const dd in fj.fit){FIT.fit[dd]={};FIT.act[dd]={};for(const st in fj.fit[dd]){const m={},ac={};fj.fit[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0]){m[p[0]]=p[1]/1000;if(p[2]!==undefined)ac[p[0]]=p[2]/100}});((fj.lo||{})[dd]||{})[st]&&fj.lo[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0])ac[p[0]]=p[1]/100});FIT.fit[dd][st]=m;FIT.act[dd][st]=ac}}NZ=new Set((fj.nz||'').split(',').filter(Boolean));CTX=new Set((fj.ctx||'').split(',').filter(Boolean))}
   if(umas){const outfits=[];for(const cid of Object.keys(umas)){const u=umas[cid];for(const oid of Object.keys(u.outfits))outfits.push({oid,cid,jp:u.name[0],aw:u.outfits[oid].awakenings||[]})}IH={outfits,icons:icons||{}}}
   $('#ssr').checked=S.ssr;syncOpt();buildChips();render();renderPool();loadEvents();
 }).catch(()=>{$('#deckBox').textContent='โหลดข้อมูลไม่ได้'});

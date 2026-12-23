@@ -110,6 +110,7 @@ details.pool{margin-top:8px}details.pool summary{cursor:pointer;font-weight:600;
       <label>วัดผลจาก <select id="oobj"><option value="count">จำนวนสกิลที่ครอบคลุม</option><option value="fit">เวลาที่เร็วขึ้นในซิม (ถ้ามีตาราง)</option></select></label>
     </div>
     <div class="opts">
+      <label><input type="checkbox" id="oskip"> ไม่นับสกิลที่ Deck ปัจจุบันมีครบแล้ว (คำนวณเฉพาะสกิลที่ยังขาด/ได้บางส่วน)</label>
       <label><input type="checkbox" id="oonly"> ใช้เฉพาะการ์ดที่ติ๊ก (มี/ยืม/ล็อก)</label>
       <span class="muted">ถ้าไม่ติ๊ก ใช้ทุกการ์ดตามระดับ:</span>
       <label><input type="checkbox" id="or3" checked> SSR</label><label><input type="checkbox" id="or2" checked> SR</label><label><input type="checkbox" id="or1"> R</label>
@@ -133,7 +134,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='skillplan_v1';
 let D=null, IH=null, META={}, groups=null, dset=new Map(), deck=[];
-let S={targets:[],F:{r:'all',d:'all',s:'all',g:'all',t:'all',f:'all'},ssr:false,pool:{},opt:{k:5,obj:'count',only:false,r3:true,r2:true,r1:false}};
+let S={targets:[],F:{r:'all',d:'all',s:'all',g:'all',t:'all',f:'all'},ssr:false,pool:{},opt:{k:5,obj:'count',skip:true,only:false,r3:true,r2:true,r1:false}};
 let FIT=null,CTX=new Set(),LASTOPT=null;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.targets=(s.targets||[]).map(String);Object.assign(S.F,s.F||{});S.ssr=!!s.ssr;S.pool=s.pool||{};Object.assign(S.opt,s.opt||{})}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -366,7 +367,7 @@ function renderPool(){
   $('#pcount').textContent=Object.keys(S.pool).length?`(มี ${n.own||0} · ยืม ${n.borrow||0} · ล็อก ${n.lock||0})`:'';
 }
 function optimize(){
-  const T=[];S.targets.forEach(id=>{const s=sk(id);if(s)T.push({id,g:s[3],need:s[4]==6?2:rank(s),w:1})});
+  const T=[];const haveOk=S.opt.skip?new Set(analyze().filter(r=>r.status=='ok').map(r=>r.id)):new Set();S.targets.forEach(id=>{const s=sk(id);if(s&&!haveOk.has(id))T.push({id,g:s[3],need:s[4]==6?2:rank(s),w:1})});
   const O=S.opt,useFit=O.obj=='fit'&&fitKey();
   if(useFit)T.forEach(t=>{t.w=Math.max(0.001,fitOf(t.id))});
   const gi=new Map();T.forEach((t,i)=>{(gi.get(t.g)||gi.set(t.g,[]).get(t.g)).push(i)});
@@ -474,10 +475,10 @@ function applyDeck(){
 $('#orun').onclick=()=>{LASTOPT=optimize();renderOpt(LASTOPT)};
 $('#oimg').onclick=exportDeckImg;$('#oapply').onclick=applyDeck;
 $('#pq').oninput=renderPool;
-function syncOpt(){const O=S.opt;$('#ok').value=O.k;$('#oobj').value=O.obj;$('#oonly').checked=!!O.only;$('#or3').checked=!!O.r3;$('#or2').checked=!!O.r2;$('#or1').checked=!!O.r1}
+function syncOpt(){const O=S.opt;$('#ok').value=O.k;$('#oobj').value=O.obj;$('#oskip').checked=O.skip!==false;$('#oonly').checked=!!O.only;$('#or3').checked=!!O.r3;$('#or2').checked=!!O.r2;$('#or1').checked=!!O.r1}
 $('#ok').onchange=()=>{S.opt.k=+$('#ok').value;save()};
 $('#oobj').onchange=()=>{S.opt.obj=$('#oobj').value;save()};
-[['#oonly','only'],['#or3','r3'],['#or2','r2'],['#or1','r1']].forEach(([id,k])=>$(id).onchange=()=>{S.opt[k]=$(id).checked;save()});
+[['#oskip','skip'],['#oonly','only'],['#or3','r3'],['#or2','r2'],['#or1','r1']].forEach(([id,k])=>$(id).onchange=()=>{S.opt[k]=$(id).checked;save()});
 
 /* ---- import ---- */
 $('#imp').onclick=()=>$('#impf').click();

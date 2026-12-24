@@ -88,6 +88,7 @@ details.pool{margin-top:8px}details.pool summary{cursor:pointer;font-weight:600;
   <div class="panel"><h2>1 · Deck หลัก</h2><div id="deckBox"></div></div>
   <div class="panel"><h2>2 · สกิลที่ต้องการ</h2>
     <input type="search" id="q" placeholder="ค้นหาสกิล (ญี่ปุ่น/อังกฤษ)">
+    <div style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><label for="course" style="font-size:12px;font-weight:600">สนามที่ใช้ประเมินสกิล</label><select id="course" style="flex:1;min-width:0;padding:5px 6px;border-radius:7px;border:1px solid #c8d3da;font-size:13px"></select></div>
     <div class="chips" id="fr"></div>
     <div class="chips" id="fd"></div><div class="chips" id="fs"></div><div class="chips" id="fg"></div>
     <div class="chips" id="ft"></div><div class="chips" id="ff"></div><p class="muted" id="fitnote" style="margin:0;font-size:12px"></p>
@@ -134,9 +135,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='skillplan_v1';
 let D=null, IH=null, META={}, groups=null, dset=new Map(), deck=[];
-let S={targets:[],F:{r:'all',d:'all',s:'all',g:'all',t:'all',f:'all'},ssr:false,pool:{},opt:{k:5,obj:'count',skip:true,only:false,r3:true,r2:true,r1:false}};
-let FIT=null,CTX=new Set(),NZ=new Set(),LASTOPT=null;const MINACT=0.7;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.targets=(s.targets||[]).map(String);Object.assign(S.F,s.F||{});S.ssr=!!s.ssr;S.pool=s.pool||{};Object.assign(S.opt,s.opt||{})}}catch(e){}}
+let S={course:'',targets:[],F:{r:'all',d:'all',s:'all',g:'all',t:'all',f:'all'},ssr:false,pool:{},opt:{k:5,obj:'count',skip:true,only:false,r3:true,r2:true,r1:false}};
+let FIT=null,CTX=new Set(),NZ=new Set(),LASTOPT=null,COURSES=[],CC={};const MINACT=0.7;
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.targets=(s.targets||[]).map(String);Object.assign(S.F,s.F||{});S.ssr=!!s.ssr;S.course=s.course||'';S.pool=s.pool||{};Object.assign(S.opt,s.opt||{})}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 const sk=id=>D.skills[String(id)];
@@ -200,9 +201,9 @@ const FT=[['all','ทุกประเภท'],['lock','ล็อกสาย/�
 const FF=[['all','ซิม: ทั้งหมด'],['ok','ซิม: ดี+พอใช้'],['good','ซิม: ดี']];
 const CLS={lock:'ล็อก',gf:'ทั่วไป',gc:'ทั่วไป·สนาม'};
 function skClass(id){const s=D.skills[id];if(s[6]==15&&s[7]==15)return CTX.has(id)?'gc':'gf';return 'lock'}
-function fitKey(){const F=S.F;if(FIT&&F.d===3&&typeof F.s==='number'&&FIT.fit.mid&&FIT.fit.mid[F.s])return FIT.fit.mid[F.s];return null}
+function fitKey(){const F=S.F;if(FIT&&F.d===FIT.d&&typeof F.s==='number'&&FIT.fit[FIT.key]&&FIT.fit[FIT.key][F.s])return FIT.fit[FIT.key][F.s];return null}
 function isDebuff(id){const s=D.skills[id];return !!(s&&s[5]==1)}
-function actOf(id){const F=S.F;const a=FIT&&FIT.act&&FIT.act.mid&&FIT.act.mid[F.s];return a&&id in a?a[id]:1}
+function actOf(id){const F=S.F;const a=FIT&&FIT.act&&FIT.act[FIT.key]&&FIT.act[FIT.key][F.s];return a&&id in a?a[id]:1}
 function fitRaw(id){const m=fitKey();if(!m)return null;return id in m?m[id]:0}
 function fitOf(id){const g=fitRaw(id);if(g==null)return null;if(isDebuff(id)||NZ.has(id)||actOf(id)<MINACT)return 0;return g}
 function fitInfo(g){return g>=0.06?['ดี','#2f9e44']:g>=0.03?['พอใช้','#c98a06']:g>-0.03?['แทบไม่ช่วย','#8a99a3']:['ไม่คุ้ม','#c0392b']}
@@ -240,7 +241,7 @@ function renderSearch(){
   $('#slist').querySelectorAll('.sk').forEach(e=>e.onclick=()=>{S.targets.push(e.dataset.id);save();render()});
   $('#shown').textContent=all.length?`แสดง ${ids.length} จาก ${all.length}`:'';
   $('#addall').disabled=!all.length;$('#addall').onclick=()=>{const add=all.slice(0,300);add.forEach(id=>S.targets.push(id));save();render();toast(`เพิ่ม ${add.length} สกิล`)};
-  $('#fitnote').textContent=FIT?(fitKey()?`ป้ายจากซิม ${FIT.meta.course} (${FIT.meta.date}) · ม้าสมมติ ${FIT.meta.horse} · ค่าเฉลี่ยรวมโอกาสติดสกิลแล้ว · ไม่แนะนำ: ติด <70%, Debuff, Passive ที่ไม่ใช่ SPD/PWR`:'ป้ายซิมมีเฉพาะ "ระยะกลาง" + เลือกแผนวิ่ง (หนี/เกาะ/ตามหลัง/ไล่)'):'';
+  $('#fitnote').textContent=FIT?(fitKey()?`ป้ายจากซิม ${FIT.meta.course} (${FIT.meta.date}) · ม้าสมมติ ${FIT.meta.horse} · ค่าเฉลี่ยรวมโอกาสติดสกิลแล้ว · ไม่แนะนำ: ติด <70%, Debuff, Passive ที่ไม่ใช่ SPD/PWR`:`ป้ายซิมของสนามนี้มีเฉพาะ "${FIT.d==4?'ระยะยาว':'ระยะกลาง'}" + เลือกแผนวิ่ง (หนี/เกาะ/ตามหลัง/ไล่)`):'';
 }
 const FR=[['all','ทั่วไป'],['white','ขาว'],['gold','ทอง'],['evo','Evo'],['debuff','ดีบัฟ'],['inh','ยูนีคสืบทอด']];
 const FD=[['all','ทุกระยะ'],[1,'สั้น'],[2,'ไมล์'],[3,'กลาง'],[4,'ยาว']],FS=[['all','ทุกแผน'],[1,'หนี'],[2,'เกาะ'],[3,'ตามหลัง'],[4,'ไล่']],FG=[['all','ทุกพื้น'],[1,' turf'],[2,'dirt']];
@@ -504,15 +505,24 @@ $('#q').oninput=renderSearch;
 $('#ssr').onchange=()=>{S.ssr=$('#ssr').checked;save();renderCands()};
 
 load();
+async function fetchJSON(u){try{const r=await fetch(u,{cache:'no-cache'});return r.ok?await r.json():null}catch(e){return null}}
+function applyFit(fj){FIT={meta:fj.meta,d:(fj.meta&&fj.meta.dist)||3,fit:{},act:{},key:Object.keys(fj.fit||{})[0]||'mid'};for(const dd in fj.fit){FIT.fit[dd]={};FIT.act[dd]={};for(const st in fj.fit[dd]){const m={},ac={};(fj.z||'').split(',').forEach(k=>{if(k)ac[k]=0});fj.fit[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0]){m[p[0]]=p[1]/1000;if(p[2]!==undefined)ac[p[0]]=p[2]/100}});((fj.lo||{})[dd]||{})[st]&&fj.lo[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0])ac[p[0]]=p[1]/100});FIT.fit[dd][st]=m;FIT.act[dd][st]=ac}}NZ=new Set((fj.nz||'').split(',').filter(Boolean));CTX=new Set((fj.ctx||'').split(',').filter(Boolean))}
+/* courses.json = {default, courses:[{id,label,file,dist}]} ; เพิ่มสนามใหม่ = เพิ่มไฟล์ skill-fit-xxx.json + เพิ่มรายการใน courses.json */
+async function loadCourses(){let cj=await fetchJSON('courses.json');COURSES=(cj&&cj.courses)||[{id:'tokyo2400',label:'Tokyo 2400m turf (ระยะกลาง)',file:'skill-fit.json',dist:3}];
+  const def=(cj&&cj.default)||COURSES[0].id;const id=COURSES.some(c=>c.id==S.course)?S.course:(COURSES.some(c=>c.id==def)?def:COURSES[0].id);S.course=id;
+  return await getFit(id)}
+async function getFit(id){const c=COURSES.find(x=>x.id==id)||COURSES[0];if(!c)return null;if(!(c.file in CC))CC[c.file]=await fetchJSON(c.file);return CC[c.file]}
+function buildCourseSel(){const el=$('#course');if(!el)return;el.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('');el.value=S.course;
+  el.onchange=async()=>{const fj=await getFit(el.value);if(!fj){toast('โหลดตารางสนามนี้ไม่ได้');el.value=S.course;return}S.course=el.value;applyFit(fj);S.F.d=FIT.d;save();buildChips();render();renderPool&&renderPool();toast('เปลี่ยนสนามเป็น '+(COURSES.find(c=>c.id==S.course)||{}).label)}}
 Promise.all([fetch('../deck/deck-data.json').then(r=>r.json()),
   fetch('../data/skill_meta.json').then(r=>r.json()).catch(()=>({})),
   fetch('../data/umas.json').then(r=>r.json()).catch(()=>null),
   fetch('../data/icons.json').then(r=>r.json()).catch(()=>({})),
-  fetch('skill-fit.json').then(r=>r.json()).catch(()=>null)]).then(([d,meta,umas,icons,fj])=>{
+  loadCourses()]).then(([d,meta,umas,icons,fj])=>{
   D=d;META=meta;buildGroups();
-  if(fj){FIT={meta:fj.meta,fit:{},act:{}};for(const dd in fj.fit){FIT.fit[dd]={};FIT.act[dd]={};for(const st in fj.fit[dd]){const m={},ac={};(fj.z||'').split(',').forEach(k=>{if(k)ac[k]=0});fj.fit[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0]){m[p[0]]=p[1]/1000;if(p[2]!==undefined)ac[p[0]]=p[2]/100}});((fj.lo||{})[dd]||{})[st]&&fj.lo[dd][st].split(',').forEach(t=>{const p=t.split(':');if(p[0])ac[p[0]]=p[1]/100});FIT.fit[dd][st]=m;FIT.act[dd][st]=ac}}NZ=new Set((fj.nz||'').split(',').filter(Boolean));CTX=new Set((fj.ctx||'').split(',').filter(Boolean))}
+  if(fj)applyFit(fj);
   if(umas){const outfits=[];for(const cid of Object.keys(umas)){const u=umas[cid];for(const oid of Object.keys(u.outfits))outfits.push({oid,cid,jp:u.name[0],aw:u.outfits[oid].awakenings||[]})}IH={outfits,icons:icons||{}}}
-  $('#ssr').checked=S.ssr;syncOpt();buildChips();render();renderPool();loadEvents();
+  $('#ssr').checked=S.ssr;buildCourseSel();syncOpt();buildChips();render();renderPool();loadEvents();
 }).catch(()=>{$('#deckBox').textContent='โหลดข้อมูลไม่ได้'});
 </script>
 </body>
